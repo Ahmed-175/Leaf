@@ -11,6 +11,8 @@ is required.
 
 - **Focused workspace** — breadcrumbs, back navigation, node details, drag reordering, move, edit,
   delete, and nested child creation.
+- **Inbox** — capture tasks and ideas without deciding where they belong, then organize them into any
+  node later. Inbox items keep their notes, completion state, and time history when moved.
 - **Interactive graph** — the same hierarchy drawn with straight edges, red-to-green completion
   colors, pan, zoom, fit, and a clickable side inspector.
 - **Notes** — a lightweight rich-text editor with headings, lists, quotes, and inline code.

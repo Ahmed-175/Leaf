@@ -395,6 +395,24 @@ export function ChartIcon(props: IconProps): JSX.Element {
   )
 }
 
+export function InboxIcon(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M4.6 5.2 2.6 12v5.5A1.5 1.5 0 0 0 4.1 19h15.8a1.5 1.5 0 0 0 1.5-1.5V12l-2-6.8A1.5 1.5 0 0 0 18 4H6a1.5 1.5 0 0 0-1.4 1.2Z" />
+      <path d="M2.6 12h5l1.7 2.5h5.4L16.4 12h5" />
+    </Icon>
+  )
+}
+
+export function SearchIcon(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 5 5" />
+    </Icon>
+  )
+}
+
 export function TypeIcon(props: IconProps): JSX.Element {
   return (
     <Icon {...props}>

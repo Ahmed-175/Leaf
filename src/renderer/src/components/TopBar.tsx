@@ -6,6 +6,7 @@ import { useNow } from '../lib/useNow'
 import {
   GraphIcon,
   HourglassIcon,
+  InboxIcon,
   LeafMark,
   ListTreeIcon,
   MoonIcon,
@@ -14,7 +15,12 @@ import {
   TimerIcon
 } from './Icon'
 
-export function TopBar({ onOpenSettings }: { onOpenSettings: () => void }): JSX.Element {
+interface TopBarProps {
+  onOpenSettings: () => void
+  onOpenInbox: () => void
+}
+
+export function TopBar({ onOpenSettings, onOpenInbox }: TopBarProps): JSX.Element {
   const {
     data,
     view,
@@ -28,6 +34,10 @@ export function TopBar({ onOpenSettings }: { onOpenSettings: () => void }): JSX.
   const timer = data.activeTimer
   const timerNode = timer ? data.nodes[timer.nodeId] : null
   const now = useNow(timer ? 1000 : 60_000)
+  const inboxOpenCount = data.inboxIds.reduce((total, id) => {
+    const node = data.nodes[id]
+    return node && !node.completed ? total + 1 : total
+  }, 0)
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper px-3 sm:px-5">
@@ -71,6 +81,25 @@ export function TopBar({ onOpenSettings }: { onOpenSettings: () => void }): JSX.
           <span className="hidden sm:inline">{t('graph')}</span>
         </button>
       </nav>
+
+      <div className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
+
+      <button
+        type="button"
+        className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-[0.72rem] font-medium tracking-[0.01em] text-muted transition-colors hover:bg-raised hover:text-ink"
+        onClick={onOpenInbox}
+        aria-label={t('inbox')}
+        title={t('inbox')}
+        data-testid="inbox-open"
+      >
+        <InboxIcon size={14} />
+        <span className="hidden sm:inline">{t('inbox')}</span>
+        {inboxOpenCount > 0 ? (
+          <span className="mono-number flex h-4 min-w-4 items-center justify-center border border-line bg-surface px-1 text-[0.55rem] leading-none text-muted">
+            {inboxOpenCount}
+          </span>
+        ) : null}
+      </button>
 
       <div className="ms-auto flex min-w-0 items-center gap-1.5">
         {timer && timerNode ? (

@@ -289,9 +289,14 @@ export function normalizeData(
   }
 
   const rootIds = stringArray(raw.rootIds, 'Top-level nodes')
+  const inboxIds =
+    raw.inboxIds === undefined || raw.inboxIds === null
+      ? []
+      : stringArray(raw.inboxIds, 'Inbox items')
   if (sessionIds.size > MAX_SESSIONS) fail('The workspace contains too many time sessions.')
 
   // Every node must be referenced exactly once, and every reference must resolve.
+  // Inbox items are atomic nodes held outside the hierarchy until they are organized.
   const visited = new Set<string>()
   const stack = [...rootIds].reverse()
   while (stack.length > 0) {
@@ -306,8 +311,15 @@ export function normalizeData(
       stack.push(childId)
     }
   }
+  for (const id of inboxIds) {
+    const node = nodes[id]
+    if (!node) fail(`An inbox item points to a missing node: "${id}".`)
+    if (visited.has(id)) fail(`Node "${id}" cannot be both in the inbox and the workspace.`)
+    if (node.childIds.length > 0) fail(`Inbox item "${id}" cannot have child nodes.`)
+    visited.add(id)
+  }
   if (visited.size !== entries.length) {
-    fail(`${entries.length - visited.size} node(s) are not connected to the workspace root.`)
+    fail(`${entries.length - visited.size} node(s) are not connected to the workspace.`)
   }
 
   let activeTimer = normalizeActiveTimer(raw.activeTimer, nodes, nowMs)
@@ -318,6 +330,7 @@ export function normalizeData(
     createdAt,
     updatedAt,
     rootIds,
+    inboxIds,
     nodes,
     activeTimer,
     settings: normalizeSettings(raw.settings)

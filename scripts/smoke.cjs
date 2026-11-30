@@ -91,6 +91,39 @@ async function main() {
     await page.getByRole('button', { name: 'Mark incomplete', exact: true }).waitFor()
     await shot('02-focused-light.png')
 
+    // Inbox: quick capture, edit, complete, and organize into the hierarchy.
+    await page.locator('[data-testid="inbox-open"]').click()
+    await page.getByRole('dialog').filter({ hasText: 'Quick capture' }).waitFor()
+    await page.fill('[data-testid="inbox-capture"]', 'Buy graph paper')
+    await page.click('[data-testid="inbox-add"]')
+    const inboxItem = page.locator('[data-inbox-item]').filter({ hasText: 'Buy graph paper' })
+    await inboxItem.waitFor()
+    await shot('02b-inbox.png')
+
+    await inboxItem.getByRole('button', { name: 'Mark complete', exact: true }).click()
+    await inboxItem.getByRole('button', { name: 'Mark incomplete', exact: true }).waitFor()
+
+    await inboxItem.locator('[data-testid="inbox-item-title"]').click()
+    await page.fill('[data-testid="inbox-item-description"]', 'For the planning wall.')
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+    await page.getByTestId('inbox-item-description').waitFor({ state: 'detached' })
+
+    await inboxItem.locator('[data-testid="inbox-organize"]').click()
+    await page.locator('[data-testid="organize-search"]').waitFor()
+    await shot('02c-organize.png')
+    await page
+      .locator('[data-destination-id]')
+      .filter({ hasText: 'Launch Leaf' })
+      .click()
+    await page.click('[data-testid="organize-confirm"]')
+    await page.getByText('Your inbox is clear.', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+
+    // The organized item now lives in the workspace hierarchy.
+    await page.locator('header button').first().click()
+    await page.locator('[data-node-id]').filter({ hasText: 'Launch Leaf' }).click()
+    await page.getByText('Buy graph paper', { exact: true }).waitFor()
+
     // Dark theme.
     await page.getByRole('button', { name: 'Toggle theme', exact: true }).click()
     await page.waitForFunction(() => document.documentElement.classList.contains('dark'))
@@ -137,9 +170,9 @@ async function main() {
     const rootNode = saved.nodes[roots[0]]
     if (!rootNode || rootNode.title !== 'Launch Leaf') fail('Root node was not persisted correctly.')
     const children = rootNode.childIds.map((id) => saved.nodes[id]).filter(Boolean)
-    if (children.length !== 1) fail(`Expected 1 child node, found ${children.length}`)
-    const child = children[0]
-    if (child.title !== 'Draft the outline') fail('Child title was not persisted correctly.')
+    if (children.length !== 2) fail(`Expected 2 child nodes, found ${children.length}`)
+    const child = children.find((node) => node.title === 'Draft the outline')
+    if (!child) fail('Child node was not persisted correctly.')
     if (!child.description.includes('Outline the launch plan')) {
       fail('Node notes were not persisted correctly.')
     }
@@ -148,6 +181,19 @@ async function main() {
       fail(`Expected 1 recorded session, found ${child.sessions ? child.sessions.length : 'none'}`)
     }
     if (!(child.sessions[0].durationMs > 0)) fail('Recorded session has no duration.')
+
+    const organized = children.find((node) => node.title === 'Buy graph paper')
+    if (!organized) fail('The organized inbox item was not moved into the hierarchy.')
+    if (!organized.completed || !organized.completedAt) {
+      fail('Inbox completion state was not preserved when organizing.')
+    }
+    if (!organized.description.includes('planning wall')) {
+      fail('Inbox description was not preserved when organizing.')
+    }
+    if (!Array.isArray(saved.inboxIds) || saved.inboxIds.length !== 0) {
+      fail('Organized inbox item still exists in the inbox.')
+    }
+
     if (saved.settings.language !== 'ar') fail('Arabic language setting was not persisted.')
     if (saved.settings.theme !== 'light') fail('Theme setting was not persisted.')
     if (saved.activeTimer !== null) fail('Stopwatch should not still be active.')

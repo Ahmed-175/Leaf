@@ -210,7 +210,39 @@ const en = {
   graphLegend: 'Completion runs red to green',
   processing: 'Processing…',
   selectNodeToFocus: 'Select a node to start a focus timer.',
-  focusLength: 'Focus length'
+  focusLength: 'Focus length',
+  inbox: 'Inbox',
+  inboxEyebrow: 'Quick capture',
+  inboxHint: 'Capture now. Organize later.',
+  inboxPlaceholder: 'What needs doing?',
+  add: 'Add',
+  inboxEmptyTitle: 'Your inbox is clear.',
+  inboxEmptyBody: 'Capture a task or idea above. You can decide where it belongs later.',
+  inboxItem: 'Inbox item',
+  organize: 'Organize',
+  organizeItem: 'Organize item',
+  organizeBody: 'Choose where “{title}” belongs.',
+  organizedToast: 'Moved to “{title}”.',
+  organizedTopLevel: 'Moved to the top level.',
+  destinationSearch: 'Find a node…',
+  noDestinations: 'No nodes match your search.',
+  createDestination: 'Or create a new top-level node',
+  newDestinationPlaceholder: 'New node name',
+  createAndMove: 'Create and move',
+  addDescription: 'Description',
+  descriptionPlaceholder: 'Add details (optional)',
+  capturedOn: 'Captured {date}',
+  focusActivity: 'Focus activity',
+  focusActivityHint: 'Every recorded focus session, by day.',
+  yearSummary: '{time} across {days}',
+  noFocusYear: 'No focus recorded in {year}.',
+  previousYear: 'Previous year',
+  nextYear: 'Next year',
+  less: 'Less',
+  more: 'More',
+  noFocusDay: 'No focus',
+  dayDetails: '{date} · {time} · {sessions}',
+  heatmapDay: '{date}: {time}, {sessions}'
 } as const
 
 export type TranslationKey = keyof typeof en
@@ -424,7 +456,39 @@ const ar: Record<TranslationKey, string> = {
   graphLegend: 'يتحول الاكتمال من الأحمر إلى الأخضر',
   processing: 'جارٍ المعالجة…',
   selectNodeToFocus: 'اختر عقدة لبدء مؤقت التركيز.',
-  focusLength: 'مدة التركيز'
+  focusLength: 'مدة التركيز',
+  inbox: 'الوارد',
+  inboxEyebrow: 'التقاط سريع',
+  inboxHint: 'التقط الآن، ونظّم لاحقًا.',
+  inboxPlaceholder: 'ما الذي يحتاج إلى إنجاز؟',
+  add: 'إضافة',
+  inboxEmptyTitle: 'واردك فارغ.',
+  inboxEmptyBody: 'التقط مهمة أو فكرة أعلاه. يمكنك تحديد مكانها لاحقًا.',
+  inboxItem: 'عنصر وارد',
+  organize: 'تنظيم',
+  organizeItem: 'تنظيم العنصر',
+  organizeBody: 'اختر أين تنتمي «{title}».',
+  organizedToast: 'نُقل إلى «{title}».',
+  organizedTopLevel: 'نُقل إلى المستوى الأعلى.',
+  destinationSearch: 'ابحث عن عقدة…',
+  noDestinations: 'لا توجد عقد مطابقة.',
+  createDestination: 'أو أنشئ عقدة جديدة في المستوى الأعلى',
+  newDestinationPlaceholder: 'اسم العقدة الجديدة',
+  createAndMove: 'إنشاء ونقل',
+  addDescription: 'الوصف',
+  descriptionPlaceholder: 'أضف تفاصيل (اختياري)',
+  capturedOn: 'أُضيفت في {date}',
+  focusActivity: 'نشاط التركيز',
+  focusActivityHint: 'كل جلسة تركيز مسجلة، يومًا بيوم.',
+  yearSummary: '{time} خلال {days}',
+  noFocusYear: 'لا يوجد تركيز مسجل في {year}.',
+  previousYear: 'السنة السابقة',
+  nextYear: 'السنة التالية',
+  less: 'أقل',
+  more: 'أكثر',
+  noFocusDay: 'لا تركيز',
+  dayDetails: '{date} · {time} · {sessions}',
+  heatmapDay: '{date}: {time}، {sessions}'
 }
 
 export type Translator = (
@@ -445,14 +509,15 @@ export function createTranslator(language: Language): Translator {
   }
 }
 
-type CountKind = 'nodes' | 'children' | 'tasks' | 'sessions'
+type CountKind = 'nodes' | 'children' | 'tasks' | 'sessions' | 'days'
 
 export function countLabel(count: number, language: Language, kind: CountKind): string {
   const english: Record<CountKind, [string, string]> = {
     nodes: ['node', 'nodes'],
     children: ['child', 'children'],
     tasks: ['task', 'tasks'],
-    sessions: ['session', 'sessions']
+    sessions: ['session', 'sessions'],
+    days: ['day', 'days']
   }
   if (language === 'en') {
     return `${count} ${count === 1 ? english[kind][0] : english[kind][1]}`
@@ -462,7 +527,8 @@ export function countLabel(count: number, language: Language, kind: CountKind): 
     nodes: ['عقدة واحدة', 'عقدتان', 'عقد', 'عقدة'],
     children: ['عقدة فرعية واحدة', 'عقدتان فرعيتان', 'عقد فرعية', 'عقدة فرعية'],
     tasks: ['مهمة واحدة', 'مهمتان', 'مهام', 'مهمة'],
-    sessions: ['جلسة واحدة', 'جلستان', 'جلسات', 'جلسة']
+    sessions: ['جلسة واحدة', 'جلستان', 'جلسات', 'جلسة'],
+    days: ['يوم واحد', 'يومان', 'أيام', 'يومًا']
   }
   const [one, two, few, many] = forms[kind]
   if (count === 0) return language === 'ar' ? `لا ${few}` : String(count)

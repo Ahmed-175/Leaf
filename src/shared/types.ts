@@ -66,6 +66,7 @@ export interface LeafData {
   createdAt: string
   updatedAt: string
   rootIds: string[]
+  inboxIds: string[]
   nodes: Record<string, LeafNode>
   activeTimer: ActiveTimer | null
   settings: Settings

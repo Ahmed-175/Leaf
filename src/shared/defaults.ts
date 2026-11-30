@@ -21,6 +21,7 @@ export function createEmptyData(now = new Date().toISOString()): LeafData {
     createdAt: now,
     updatedAt: now,
     rootIds: [],
+    inboxIds: [],
     nodes: {},
     activeTimer: null,
     settings: defaultSettings()

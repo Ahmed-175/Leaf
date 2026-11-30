@@ -76,6 +76,8 @@ interface AppContextValue {
   deleteNode: (nodeId: string) => void
   toggleComplete: (nodeId: string) => void
   moveNode: (nodeId: string, parentId: string | null, index?: number) => boolean
+  addInboxItem: (title: string) => string | null
+  organizeInboxItem: (nodeId: string, parentId: string | null, index?: number) => boolean
   startTimer: (nodeId: string, mode: TimerMode, targetMs?: number) => boolean
   pauseTimer: () => void
   resumeTimer: () => void
@@ -325,7 +327,9 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
   const createNode = useCallback(
     (parentId: string | null, title: string): string | null => {
       const current = dataRef.current
-      if (parentId && !current.nodes[parentId]) return null
+      if (parentId && (!current.nodes[parentId] || current.inboxIds.includes(parentId))) {
+        return null
+      }
       const id = newId()
       const stamp = nextTimestamp(current.updatedAt)
       const node: LeafNode = {
@@ -361,6 +365,36 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
       return id
     },
     [commit, t]
+  )
+
+  const addInboxItem = useCallback(
+    (title: string): string | null => {
+      const current = dataRef.current
+      const trimmed = title.trim().slice(0, 500)
+      if (!trimmed) return null
+      const id = newId()
+      const stamp = nextTimestamp(current.updatedAt)
+      const node: LeafNode = {
+        id,
+        title: trimmed,
+        description: '',
+        coverImage: null,
+        completed: false,
+        completedAt: null,
+        createdAt: stamp,
+        updatedAt: stamp,
+        childIds: [],
+        sessions: []
+      }
+      commit({
+        ...current,
+        nodes: { ...current.nodes, [id]: node },
+        inboxIds: [id, ...current.inboxIds],
+        updatedAt: stamp
+      })
+      return id
+    },
+    [commit]
   )
 
   const updateNode = useCallback(
@@ -421,7 +455,14 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
         current.activeTimer && ids.has(current.activeTimer.nodeId)
           ? null
           : current.activeTimer
-      commit({ ...current, nodes, rootIds, activeTimer, updatedAt: stamp })
+      commit({
+        ...current,
+        nodes,
+        rootIds,
+        inboxIds: current.inboxIds.filter((id) => !ids.has(id)),
+        activeTimer,
+        updatedAt: stamp
+      })
       setCurrentNodeId((currentId) => (currentId && ids.has(currentId) ? parentId : currentId))
     },
     [commit]
@@ -457,6 +498,9 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
       const current = dataRef.current
       const moving = current.nodes[nodeId]
       if (!moving) return false
+      // Inbox items leave the hierarchy through organizeInboxItem so they never
+      // exist in both places at once.
+      if (current.inboxIds.includes(nodeId)) return false
       if (parentId) {
         if (!current.nodes[parentId] || parentId === nodeId) return false
         if (isDescendant(current, nodeId, parentId)) return false
@@ -521,6 +565,46 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
       }
       nodes[nodeId] = { ...moving, updatedAt: stamp }
       commit({ ...current, nodes, rootIds, updatedAt: stamp })
+      return true
+    },
+    [commit]
+  )
+
+  const organizeInboxItem = useCallback(
+    (nodeId: string, parentId: string | null, index?: number): boolean => {
+      const current = dataRef.current
+      if (!current.inboxIds.includes(nodeId)) return false
+      const moving = current.nodes[nodeId]
+      if (!moving) return false
+      if (parentId && (!current.nodes[parentId] || parentId === nodeId)) return false
+      const stamp = nextTimestamp(current.updatedAt)
+      const nodes: Record<string, LeafNode> = { ...current.nodes }
+      let rootIds = current.rootIds
+
+      if (parentId) {
+        const destination = nodes[parentId]
+        const filtered = destination.childIds.filter((id) => id !== nodeId)
+        const insertAt = clampIndex(index, filtered.length)
+        const becomingParent = destination.childIds.length === 0
+        nodes[parentId] = {
+          ...destination,
+          childIds: [...filtered.slice(0, insertAt), nodeId, ...filtered.slice(insertAt)],
+          ...(becomingParent ? { completed: false, completedAt: null } : {}),
+          updatedAt: stamp
+        }
+      } else {
+        const insertAt = clampIndex(index, rootIds.length)
+        rootIds = [...rootIds.slice(0, insertAt), nodeId, ...rootIds.slice(insertAt)]
+      }
+
+      nodes[nodeId] = { ...moving, updatedAt: stamp }
+      commit({
+        ...current,
+        nodes,
+        rootIds,
+        inboxIds: current.inboxIds.filter((id) => id !== nodeId),
+        updatedAt: stamp
+      })
       return true
     },
     [commit]
@@ -781,6 +865,8 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
     deleteNode,
     toggleComplete,
     moveNode,
+    addInboxItem,
+    organizeInboxItem,
     startTimer,
     pauseTimer,
     resumeTimer,
