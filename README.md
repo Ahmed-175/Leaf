@@ -20,6 +20,8 @@ is required.
   with direct and aggregated descendant time.
 - **Stats** — focus today, completed today, last seven days, top-level progress, a 14-day activity
   chart, and quiet motivational feedback.
+- **Focus heatmap** — a full-year, GitHub-style grid of daily focus time with five intensity
+  levels, month and weekday labels, year navigation, day details, and light/dark + RTL support.
 - **Bilingual UI** — English (LTR) and Arabic (RTL), with independent bundled fonts and sizes.
 - **Local JSON storage** — atomic saves, automatic rolling backups, corruption recovery, and
   replace-style import/export with a pre-import backup.

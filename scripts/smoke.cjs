@@ -153,7 +153,25 @@ async function main() {
     await page.locator('header button').first().click()
     await page.waitForSelector('[data-testid="new-node"]')
     await page.waitForTimeout(300)
+
+    // The heatmap is rendered from the recorded session, not from sample data.
+    const heatmap = page.locator('[data-testid="heatmap"]')
+    await heatmap.waitFor()
+    const today = new Date()
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    const todayCell = heatmap.locator(`[data-heat-date="${todayKey}"]`)
+    await todayCell.waitFor()
+    if ((await todayCell.getAttribute('data-level')) !== '1') {
+      fail('Today should show low activity from the recorded focus session.')
+    }
+    await todayCell.hover()
+    const detail = page.getByTestId('heatmap-detail')
+    if (!(await detail.textContent()).includes(String(today.getFullYear()))) {
+      fail('Heatmap day details should include the selected date.')
+    }
+    await heatmap.scrollIntoViewIfNeeded()
     await shot('06-workspace-arabic-rtl.png')
+    await shot('06b-heatmap-arabic-rtl.png')
 
     // Back to the light theme while staying in Arabic.
     await page.getByRole('button', { name: 'تبديل السمة', exact: true }).click()
@@ -204,6 +222,118 @@ async function main() {
     // Re-read after closing to confirm the final synchronous flush is valid JSON.
     const afterClose = JSON.parse(fs.readFileSync(dataFile, 'utf8'))
     if (!afterClose.nodes[child.id]) fail('Data was lost after closing the app.')
+
+    // Seed historical sessions in a fresh launch to verify year navigation,
+    // cross-midnight attribution, and level thresholds using real persisted data.
+    const seeded = JSON.parse(fs.readFileSync(dataFile, 'utf8'))
+    const seededNode = seeded.nodes[child.id]
+    const thisYear = new Date().getFullYear()
+    const previousYear = thisYear - 1
+    let leapYear = previousYear
+    while (!(leapYear % 4 === 0 && (leapYear % 100 !== 0 || leapYear % 400 === 0))) {
+      leapYear -= 1
+    }
+    const at = (year, month, day, hour, minute) =>
+      new Date(year, month - 1, day, hour, minute, 0, 0).toISOString()
+    seededNode.sessions.push({
+      id: 'heat-cross-midnight',
+      mode: 'stopwatch',
+      startedAt: at(previousYear, 6, 15, 23, 0),
+      endedAt: at(previousYear, 6, 16, 1, 0),
+      durationMs: 2 * 60 * 60 * 1000
+    })
+    seededNode.sessions.push({
+      id: 'heat-high',
+      mode: 'stopwatch',
+      startedAt: at(thisYear, 4, 10, 9, 0),
+      endedAt: at(thisYear, 4, 10, 14, 0),
+      durationMs: 5 * 60 * 60 * 1000
+    })
+    seededNode.sessions.push({
+      id: 'heat-leap-day',
+      mode: 'stopwatch',
+      startedAt: at(leapYear, 2, 29, 10, 0),
+      endedAt: at(leapYear, 2, 29, 11, 30),
+      durationMs: 90 * 60 * 1000
+    })
+    seeded.settings.language = 'en'
+    seeded.settings.theme = 'light'
+    fs.writeFileSync(dataFile, JSON.stringify(seeded))
+
+    const historyApp = await electron.launch({
+      args: ['.'],
+      cwd: root,
+      env: {
+        ...process.env,
+        LEAF_USER_DATA: userData,
+        NODE_ENV: 'production'
+      },
+      timeout: 30000
+    })
+
+    try {
+      const historyPage = await historyApp.firstWindow({ timeout: 30000 })
+      await historyPage.waitForSelector('[data-testid="heatmap"]', { timeout: 30000 })
+      const historyHeatmap = historyPage.locator('[data-testid="heatmap"]')
+      const yearLabel = historyPage.getByTestId('heatmap-year')
+
+      if (!(await yearLabel.textContent()).includes(String(thisYear))) {
+        fail('Heatmap should open on the current year.')
+      }
+      const highCell = historyHeatmap.locator(`[data-heat-date="${thisYear}-04-10"]`)
+      if ((await highCell.getAttribute('data-level')) !== '4') {
+        fail('A five-hour day should show the highest activity level.')
+      }
+
+      const previous = historyPage.getByRole('button', { name: 'Previous year', exact: true })
+      if (await previous.isDisabled()) fail('Previous year navigation should be available.')
+      await previous.click()
+      if (!(await yearLabel.textContent()).includes(String(previousYear))) {
+        fail('Heatmap should navigate to the available historical year.')
+      }
+
+      const beforeMidnight = historyHeatmap.locator(`[data-heat-date="${previousYear}-06-15"]`)
+      const afterMidnight = historyHeatmap.locator(`[data-heat-date="${previousYear}-06-16"]`)
+      if ((await beforeMidnight.getAttribute('data-level')) !== '2') {
+        fail('Cross-midnight session should be attributed before midnight.')
+      }
+      if ((await afterMidnight.getAttribute('data-level')) !== '2') {
+        fail('Cross-midnight session should be attributed after midnight.')
+      }
+      await beforeMidnight.hover()
+      const historyDetail = await historyPage.getByTestId('heatmap-detail').textContent()
+      if (!historyDetail.includes('1h') || !historyDetail.includes('1 session')) {
+        fail(`Day details should show time and session count, got: ${historyDetail}`)
+      }
+
+      for (
+        let step = 0;
+        step < 8 && !(await yearLabel.textContent()).includes(String(leapYear));
+        step += 1
+      ) {
+        await previous.click()
+      }
+      if (!(await yearLabel.textContent()).includes(String(leapYear))) {
+        fail('Heatmap should navigate to an available leap year.')
+      }
+      if ((await historyHeatmap.locator('[data-heat-date]').count()) !== 366) {
+        fail('A leap year should render 366 day cells.')
+      }
+      const leapCell = historyHeatmap.locator(`[data-heat-date="${leapYear}-02-29"]`)
+      if ((await leapCell.getAttribute('data-level')) !== '2') {
+        fail('Leap day should show its recorded focus time.')
+      }
+
+      await historyHeatmap.scrollIntoViewIfNeeded()
+      await historyPage.screenshot({ path: path.join(artifacts, '08-heatmap-history.png') })
+      await historyApp.close()
+    } finally {
+      try {
+        await historyApp.close()
+      } catch {
+        // Already closed.
+      }
+    }
 
     if (pageErrors.length > 0) fail(`Renderer errors:\n${pageErrors.join('\n')}`)
     if (consoleErrors.length > 0) fail(`Console errors:\n${consoleErrors.join('\n')}`)

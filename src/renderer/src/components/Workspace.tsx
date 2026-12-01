@@ -8,6 +8,7 @@ import { countLabel } from '../lib/i18n'
 import { formatCompactDuration, formatDateLong } from '../lib/format'
 import type { Language } from '@shared/types'
 import { CalendarIcon, LeafMark, PlusIcon } from './Icon'
+import { ActivityHeatmap } from './ActivityHeatmap'
 import { DeleteNodeDialog } from './DeleteNodeDialog'
 import { FocusedNode } from './FocusedNode'
 import { MoveNodeDialog } from './MoveNodeDialog'
@@ -221,6 +222,10 @@ export function Workspace(): JSX.Element {
                 <aside aria-label={t('overview')}>
                   <StatsPanel stats={stats} />
                 </aside>
+              </div>
+
+              <div className="mt-6">
+                <ActivityHeatmap data={data} />
               </div>
             </>
           )}

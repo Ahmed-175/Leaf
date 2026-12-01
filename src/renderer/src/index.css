@@ -18,6 +18,11 @@
   --timer-muted: 156 156 149;
   --timer-line: 52 52 56;
   --progress-lightness: 41%;
+  --heat-0: 235 235 230;
+  --heat-1: 197 226 177;
+  --heat-2: 131 198 108;
+  --heat-3: 72 155 74;
+  --heat-4: 39 101 51;
   --font-en: 'JetBrains Mono', ui-sans-serif, system-ui, sans-serif;
   --font-ar: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 }
@@ -38,6 +43,11 @@ html.dark {
   --timer-muted: 143 143 136;
   --timer-line: 51 51 55;
   --progress-lightness: 55%;
+  --heat-0: 33 33 36;
+  --heat-1: 34 65 42;
+  --heat-2: 44 102 55;
+  --heat-3: 74 154 84;
+  --heat-4: 128 209 130;
 }
 
 html {
@@ -364,6 +374,43 @@ a {
     color: rgb(var(--faint));
     content: attr(data-placeholder);
     pointer-events: none;
+  }
+
+  .heat-cell {
+    width: var(--heat-cell, 11px);
+    height: var(--heat-cell, 11px);
+    border-radius: 2px;
+    background: rgb(var(--heat-0));
+    transition: background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .heat-cell[data-level='1'] {
+    background: rgb(var(--heat-1));
+  }
+
+  .heat-cell[data-level='2'] {
+    background: rgb(var(--heat-2));
+  }
+
+  .heat-cell[data-level='3'] {
+    background: rgb(var(--heat-3));
+  }
+
+  .heat-cell[data-level='4'] {
+    background: rgb(var(--heat-4));
+  }
+
+  .heat-cell.heat-today {
+    box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.55);
+  }
+
+  .heat-cell.heat-selected {
+    box-shadow: 0 0 0 1px rgb(var(--ink));
+  }
+
+  .heat-cell:hover,
+  .heat-cell:focus-visible {
+    box-shadow: 0 0 0 1px rgb(var(--ink));
   }
 }
 
