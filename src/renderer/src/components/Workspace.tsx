@@ -150,6 +150,10 @@ export function Workspace(): JSX.Element {
             </button>
           </header>
 
+          <div className="mt-6">
+            <ActivityHeatmap data={data} />
+          </div>
+
           {data.rootIds.length === 0 ? (
             <div className="mt-6 flex min-h-[380px] flex-col items-center justify-center border border-dashed border-strong bg-surface/55 px-6 py-14 text-center">
               <LeafMark size={30} className="text-muted" />
@@ -222,10 +226,6 @@ export function Workspace(): JSX.Element {
                 <aside aria-label={t('overview')}>
                   <StatsPanel stats={stats} />
                 </aside>
-              </div>
-
-              <div className="mt-6">
-                <ActivityHeatmap data={data} />
               </div>
             </>
           )}

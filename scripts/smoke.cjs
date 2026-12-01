@@ -291,6 +291,8 @@ async function main() {
       if (!(await yearLabel.textContent()).includes(String(previousYear))) {
         fail('Heatmap should navigate to the available historical year.')
       }
+      // Let the year-change effect settle before hovering a day cell.
+      await historyPage.waitForTimeout(100)
 
       const beforeMidnight = historyHeatmap.locator(`[data-heat-date="${previousYear}-06-15"]`)
       const afterMidnight = historyHeatmap.locator(`[data-heat-date="${previousYear}-06-16"]`)
